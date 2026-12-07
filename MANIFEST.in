@@ -1,0 +1,9 @@
+# Public source archive: exclude local handoff, provenance and development records.
+include pyproject.toml MANIFEST.in LICENSE
+recursive-include cnea_v5_data_conversion *.py README.md
+recursive-include tests *.py
+exclude README.md HANDOFF.md AGENTS.md
+prune docs
+prune build
+prune dist
+global-exclude __pycache__ *.py[cod] .DS_Store *.h5 *.hdf5 *.log .env

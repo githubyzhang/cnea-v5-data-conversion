@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cnea-v5-data-conversion"
+version = "2.0.0"
+authors = [{name = "Yuchang Zhang", email = "yuchang.zhang6@gmail.com"}]
+maintainers = [{name = "Yuchang Zhang", email = "yuchang.zhang6@gmail.com"}]
+license = "MIT"
+license-files = ["LICENSE"]
+description = "Verified CNEA v5 ADC conversion to float32 or float64 voltage HDF5"
+readme = "cnea_v5_data_conversion/README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24,<3", "h5py>=3.10,<4"]
+
+[project.urls]
+Repository = "https://github.com/githubyzhang/cnea-v5-data-conversion"
+Issues = "https://github.com/githubyzhang/cnea-v5-data-conversion/issues"
+
+[project.scripts]
+cnea-v5-data-conversion = "cnea_v5_data_conversion.cli:main"
+
+[tool.setuptools]
+packages = ["cnea_v5_data_conversion"]
+include-package-data = false
+
+[tool.setuptools.package-data]
+cnea_v5_data_conversion = ["README.md"]

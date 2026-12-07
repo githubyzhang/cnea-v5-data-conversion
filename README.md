@@ -1,0 +1,109 @@
+# cnea-v5-data-conversion
+
+Convert CNEA v5 uint16 HDF5 recordings into float32 or float64 volts with
+read-back verification, bounded-memory processing and resumable checkpoints.
+Original recordings are opened read-only.
+
+**Release status:** distribution 2.0.0 is prepared locally, not published to PyPI.
+The planned command `pip install cnea-v5-data-conversion` is not available yet.
+Requires Python 3.10+, NumPy and h5py. From this repository's root:
+
+```sh
+python -m pip install .
+python -m cnea_v5_data_conversion --help
+```
+
+## Verify and convert
+
+Raw data must be a uint16 dataset with shape **(4096, N)**, N > 0, channels first.
+Every conversion enforces this requirement. A separate read-only check is available:
+
+```sh
+cnea-v5-data-conversion raw.h5 --inspect
+cnea-v5-data-conversion raw.h5 --verify-raw --dataset signals
+cnea-v5-data-conversion raw.h5 --dataset signals --layout channels-samples --output adc_volts.h5
+```
+
+Verification checks shape/type only, not every sample's integrity or ADC range.
+During conversion, selected samples are checked against the configured bit range.
+Choose an explicit dataset name from inspection; do not assume it is always signals.
+
+```python
+from cnea_v5_data_conversion import verify_raw, convert_adc
+
+print(verify_raw("raw.h5", dataset="signals"))
+convert_adc(
+    "raw.h5", "adc_volts.h5",
+    dataset="signals", layout="channels-samples",
+    offset=0.0, output_dtype="float32", input_referred=False,
+)
+```
+
+## Voltage reference and calibration
+
+Default output is **voltage measured at the ADC**, with no gain division:
+
+```text
+ADC voltage = raw_code × (adc_range_v / 2**adc_bits) − offset
+Input-referred voltage = ADC voltage / gain   (only when enabled)
+```
+
+Offset is in **ADC volts**, subtracted before gain division; default 0. ADC defaults
+are 12 bits and 3.3 V; sampling metadata defaults to 10 kHz. There is no filtering,
+automatic baseline correction, bit masking or resampling. Confirm calibration for
+your recording. `output_dtype` accepts float32 (default) or float64; float64 doubles
+uncompressed bytes/value and retains more numerical precision, not more ADC resolution.
+
+To obtain amplifier-input-referred voltages, enable `input_referred=True` and
+supply the signed gain. Common CNEA v5 values are **-36** for intracellular/low-gain
+recordings and **-400** for extracellular/high-gain recordings. Other finite nonzero
+gains are allowed. Default gain -36 is used only when input-referred mode is enabled.
+
+```sh
+cnea-v5-data-conversion raw.h5 --dataset signals --layout channels-samples --output input_volts.h5 --input-referred --gain -400 --output-dtype float64
+```
+
+Add `--offset VALUE` for a known ADC voltage offset. Output signals are channels ×
+samples in volts. Channel selection is allowed after validating the full 4096-channel
+source. Gzip level **4**, shuffle and Fletcher32 remain the defaults.
+
+## Resume and limits
+
+Use a new output path. After interruption, repeat the identical command/settings
+with `--resume` (or resume=True in Python). Source identity, calibration, offset,
+voltage reference, dtype, block sizes and compression must match. Only use a full
+recording downstream when `conversion_complete` is true.
+
+The converter implementation is **3.0.0**, checkpoint schema **3**, separate from
+distribution 2.0.0. Old v1/v2 output files cannot resume with this implementation;
+preserve them and start fresh. Resume cannot repair damaged HDF5 files or guarantee
+recovery after power loss/hard termination. Keep HDF5 locking enabled and use one
+writer per output. Resume after reboot is explicit.
+
+See the [package guide](cnea_v5_data_conversion/README.md) for the full API,
+calibration formula, output metadata and recovery contract.
+
+## Tests and publishing
+
+```sh
+python -m unittest discover -s tests -v
+python -m unittest discover -s tools/tests -v
+python -m pip install build twine
+python tools/ci_check.py --output dist/local-check
+```
+
+Use a fresh output directory. Tests use synthetic data and fresh outputs; artifact
+checks install outside the checkout. Local checks cover macOS ARM64/Python 3.11.
+Prepared CI targets Python 3.10/3.14 on Linux/macOS/Windows plus minimum dependencies
+on Linux. Hosted jobs have not run yet. POSIX SIGTERM is skipped on Windows;
+deterministic signal tests do not prove real Windows console-event behavior.
+
+The test workflow never publishes. The separate [manual publishing workflow](PUBLISHING.md)
+uses TestPyPI verification and independent environment approvals before PyPI upload.
+
+## Author and license
+
+Author and maintainer: Yuchang Zhang.
+Contact: yuchang.zhang6@gmail.com.
+
+[MIT License](LICENSE). Copyright (c) 2026 Yuchang Zhang.

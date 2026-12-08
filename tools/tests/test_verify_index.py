@@ -48,6 +48,7 @@ class IndexChecks(unittest.TestCase):
                 def check_install(command, **kwargs):
                     self.assertIn(f'https://{host}/simple/', command)
                     self.assertIn('--require-hashes', command)
+                    self.assertIn('--force-reinstall', command)
                     self.assertIn('--no-deps', command)
                     self.assertIn('--only-binary=:all:', command)
                     self.assertNotIn('--extra-index-url', command)

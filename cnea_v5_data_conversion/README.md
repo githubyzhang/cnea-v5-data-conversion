@@ -158,7 +158,8 @@ An empty entry is uncommitted. Resume:
 1. Requires converter 3.0.0/schema 3 and the same source path/size/mtime, dataset,
    calibration, offset, input-referred flag, gain, output dtype, selection, block
    sizes and compression. Mismatches are rejected before conversion writes.
-2. Revalidates committed blocks against raw hashes and expected stored voltages.
+2. Checks the signals dataset units, sampling rate, axes and voltage reference,
+   then revalidates committed blocks against raw hashes and expected stored voltages.
 3. Rewrites the uncommitted tail and marks completion after all blocks pass.
 
 Corrupt or noncontiguous checkpoints cause an error; no silent repair. A completed
@@ -171,3 +172,95 @@ power-loss durability guarantee. Keep HDF5 locking enabled, use one writer per
 output, keep the source immutable and rerun explicitly after reboot. Do not clear
 consistency flags or disable locks to force access. An interruption during initial
 file creation may require a new output.
+
+## Kilosort int16 export
+
+Export raw **12-bit ADC counts** directly to uncompressed, little-endian int16
+binary files. No voltage conversion, midpoint subtraction, polarity inversion,
+filtering or resampling is performed. Codes 0..4095 are preserved exactly.
+Only raw uint16 (4096, N) HDF5 input is accepted; converted voltage files are not
+inputs to this exporter. The HDF5 voltage converter and its schema are unchanged.
+
+```sh
+# All 4096 in vitro channels; specify the recording's actual sample rate:
+cnea-v5-data-conversion export-kilosort raw.h5 --output vitro_export --array in-vitro --fs 10000
+# Combined 2048-channel in vivo export:
+cnea-v5-data-conversion export-kilosort raw.h5 --output vivo_export --array in-vivo --fs 10000 --gain -400
+# One shank (public numbering 1..4):
+cnea-v5-data-conversion export-kilosort raw.h5 --output shank3_export --array in-vivo --fs 10000 --shank 3
+# Four independent binaries and matching probe files in one export directory:
+cnea-v5-data-conversion export-kilosort raw.h5 --output split_export --array in-vivo --fs 10000 --split-shanks
+```
+
+```python
+from cnea_v5_data_conversion import export_kilosort, probe_geometry
+export_kilosort('raw.h5', 'split_export', array='in-vivo', fs=10000,
+                split_shanks=True, gain=-400, offset=0.0)
+source_channels, probe = probe_geometry('in-vivo', shank=3)
+```
+
+`--dataset` defaults to signals. `--fs` is required; gain is optional (unknown by
+default) and never inferred from array type. `--adc-range-v` defaults to 3.3;
+`--gain` and `--offset` (ADC volts) record calibration only, never change binary
+counts. When gain is supplied, physical input voltage can be recovered using
+`(count * adc_range_v / 4096 - offset) / gain`. Negative gains reverse physical
+polarity relative to the stored ADC counts; configure polarity deliberately in
+the downstream sorter. Do not apply the gain twice or interpret counts as uV.
+
+Outputs are `recording.bin` and `recording.probe.json` for combined arrays, or
+`shank-N.bin` and `shank-N.probe.json` for individual shanks. Shared `export.json`
+contains the exact source-channel list and probe for each binary, sample rate,
+shape, dtype, calibration, source identity, export schema and completion state.
+Keep this metadata with all binaries; when moving one shank, retain export.json
+as well. Kilosort does not automatically consume this custom metadata file.
+
+Binary order is all selected channels at time 0, then time 1, etc. Read using
+`np.memmap(path, dtype='<i2', mode='r', shape=(n_samples, n_channels))`.
+For Kilosort4, select dtype int16, set `n_chan_bin` to 4096, 2048 or 512 as
+appropriate, supply the actual `fs`, and load the matching JSON probe. The probe's
+`chanMap` indexes binary columns, while `source_channel_indices` in export.json
+preserves original acquisition IDs. Binary channel order is ascending source ID;
+shanks are selected by wiring lookup, not contiguous 512-channel slices.
+
+Geometry uses micrometers: in vitro is 64x64 at 20 um pitch (x=column, y=row).
+In vivo is four 4x128 shanks, 30 um site pitch, 350 um shank pitch; row 0 is the
+tip and increasing y points toward the base. The intentional routing correction
+reverses rows in the last column of shank 3 and all columns of shank 4.
+Per-shank probes retain global x coordinates and zero-based physical shank IDs
+in `kcoords`. Channels 2048..4095 are unused in vivo and are never exported.
+
+Use a new output directory and one writer per export. `--block-samples` defaults
+to 1024; memory is bounded by a time block, including all active array channels.
+All active array channels in each block are range-checked, even when selecting
+one shank; unused in-vivo channels are excluded. Each binary block is read back
+and checked byte-for-byte before advancing the shared checkpoint. No hashes are
+required for resume: every committed byte is compared against freshly encoded
+raw samples. Source files must remain immutable throughout export and resume.
+
+After interruption, repeat identical settings with `--resume`. It verifies source
+identity/settings, probe metadata and every committed binary block before removing
+uncommitted tails and continuing. A completed export is also reverified on resume.
+Only consume outputs when `export_complete` is true in export.json. Do not rename
+files before resume. Missing/invalid manifests require a fresh output directory;
+malformed completion/checkpoint metadata is rejected. Resume is not a general repair tool or power-loss durability guarantee. Export
+schema 1 is independent of HDF5 converter schema 3. Progress reports sample frames,
+including revalidation when resuming. Existing output directories are never
+silently overwritten.
+
+Tests validate binary layout, values and probe geometry using synthetic data.
+They do not establish sorting quality, GPU capacity or Kilosort drift-correction
+suitability for a 64x64 planar array; choose sorter parameters for your experiment.
+
+
+An optional Kilosort4 reader integration check is available from the repository:
+
+```sh
+# Use a separate environment; Kilosort/PyTorch are not converter dependencies.
+python -m pip install . 'kilosort==4.1.7'
+python tools/check_kilosort.py
+```
+
+This creates synthetic exports for all four modes and checks seven binary/probe
+pairs using Kilosort's real CPU reader and probe loader. It does not run sorting,
+fetch templates or use a GPU. Keep the larger Kilosort dependency stack separate
+from the lightweight converter installation.

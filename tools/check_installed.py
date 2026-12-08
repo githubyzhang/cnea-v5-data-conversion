@@ -30,4 +30,5 @@ with tempfile.TemporaryDirectory(prefix="cnea-installed-") as directory:
     for command in ("cnea-v5-data-conversion",):
         suffix = ".exe" if sys.platform == "win32" else ""
         run(str(Path(sys.executable).parent / (command + suffix)), "--help")
+    run(sys.executable, "-I", "-m", "cnea_v5_data_conversion", "export-kilosort", "--help")
     run(sys.executable, "-m", "pip", "check")

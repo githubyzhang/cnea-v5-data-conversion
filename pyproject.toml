@@ -9,7 +9,7 @@ authors = [{name = "Yuchang Zhang", email = "yuchang.zhang6@gmail.com"}]
 maintainers = [{name = "Yuchang Zhang", email = "yuchang.zhang6@gmail.com"}]
 license = "MIT"
 license-files = ["LICENSE"]
-description = "Verified CNEA v5 ADC conversion to float32 or float64 voltage HDF5"
+description = "Verified CNEA v5 voltage HDF5 conversion and int16 Kilosort export"
 readme = "cnea_v5_data_conversion/README.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24,<3", "h5py>=3.10,<4"]

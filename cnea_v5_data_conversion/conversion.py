@@ -120,6 +120,11 @@ def convert_adc(source_path, output_path, *, dataset, layout, fs=10000.,
                     if key not in output.attrs or output.attrs[key] != value:
                         raise ValueError(f'Resume metadata mismatch: {key}')
                 signals = output['signals']
+                for key, value in dict(units='V', sampling_rate_hz=fs,
+                                       axis_order='channels,samples',
+                                       voltage_reference=metadata['voltage_reference']).items():
+                    if signals.attrs.get(key) != value:
+                        raise ValueError(f'Resume signals metadata mismatch: {key}')
                 if (signals.shape != shape or signals.dtype != storage_dtype or
                     signals.chunks != chunks or signals.compression != compression or
                     not signals.shuffle or not signals.fletcher32 or

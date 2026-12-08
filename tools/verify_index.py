@@ -48,7 +48,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='cnea-index-') as directory:
         requirements = Path(directory) / 'requirements.txt'
         requirements.write_text(f'{NAME}=={VERSION} --hash=sha256:{expected[WHEEL]}\n')
-        subprocess.run([sys.executable, '-m', 'pip', 'install', '--no-cache-dir',
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '--no-cache-dir', '--force-reinstall',
                         '--index-url', f'https://{host}/simple/', '--no-deps',
                         '--only-binary=:all:', '--require-hashes', '-r', str(requirements)],
                        cwd=directory, check=True, timeout=120)

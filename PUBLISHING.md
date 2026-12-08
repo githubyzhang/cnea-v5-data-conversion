@@ -38,7 +38,7 @@ GitHub Release event. The separate tests workflow still runs on pushes/PRs.
    the evidence and separately approve that environment to upload the same files
    to production. Do not approve it merely because TestPyPI succeeded.
 5. The final job checks PyPI hashes and a fresh hash-pinned installation, including
-   imports, CLI entry points, conversion and resume tests. Record the run URL,
+   imports, CLI entry points, voltage conversion, Kilosort export and resume tests. Record the run URL,
    source commit, artifact hashes, index URLs and publication times in release notes.
 
 No GitHub Release or tag is automatically created. Artifact retention is 30 days.

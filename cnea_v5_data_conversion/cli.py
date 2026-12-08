@@ -3,12 +3,16 @@
 import argparse
 import json
 import signal
+import sys
 from .conversion import convert_adc, inspect_source
 from .validation import verify_raw
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    if len(sys.argv) > 1 and sys.argv[1] == "export-kilosort":
+        from .kilosort import main as export_main
+        return export_main(sys.argv[2:])
+    parser = argparse.ArgumentParser(description=__doc__, epilog="For int16 binary export: cnea-v5-data-conversion export-kilosort --help")
     parser.add_argument('source', help='Original uint16 HDF5 file (opened read-only)')
     action = parser.add_mutually_exclusive_group()
     action.add_argument('--inspect', action='store_true', help='List dataset metadata only; no conversion')

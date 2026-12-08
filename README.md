@@ -67,6 +67,24 @@ Add `--offset VALUE` for a known ADC voltage offset. Output signals are channels
 samples in volts. Channel selection is allowed after validating the full 4096-channel
 source. Gzip level **4**, shuffle and Fletcher32 remain the defaults.
 
+## Kilosort export
+
+Export unchanged 12-bit ADC counts as little-endian int16, with JSON probe
+geometry and calibration/source metadata. In vitro uses 4096 sites on a 64x64
+20 um grid. In vivo uses 2048 sites on four shanks, with combined, individual
+(`--shank 1` through `4`), or split-all output:
+
+```sh
+cnea-v5-data-conversion export-kilosort raw.h5 --output kilosort_export --array in-vivo --fs 10000 --split-shanks --gain -400
+```
+
+Supply the actual sample rate. Gain records calibration only; binary values remain
+ADC counts with unchanged ADC polarity. Only raw HDF5 input is accepted.
+Each binary has its own probe JSON; export.json records source channel IDs and
+completion. Repeat identical settings with `--resume` after interruption; only
+consume files when `export_complete` is true. See the [package guide](cnea_v5_data_conversion/README.md#kilosort-int16-export)
+for all modes, geometry, Kilosort settings and recovery limits.
+
 ## Resume and limits
 
 Use a new output path. After interruption, repeat the identical command/settings
@@ -95,7 +113,10 @@ python tools/ci_check.py --output dist/local-check
 Use a fresh output directory. Tests use synthetic data and fresh outputs; artifact
 checks install outside the checkout. Local checks cover macOS ARM64/Python 3.11.
 Prepared CI targets Python 3.10/3.14 on Linux/macOS/Windows plus minimum dependencies
-on Linux. Hosted jobs have not run yet. POSIX SIGTERM is skipped on Windows;
+on Linux. The initial source snapshot passed six hosted jobs; macOS/Python 3.14 was
+cancelled due to runner capacity. The reviewed exporter has local validation only; run the optional
+`python tools/check_kilosort.py` in a separate environment with Kilosort 4.1.7
+installed to check its CPU reader and probe loader. This does not test sorting. POSIX SIGTERM is skipped on Windows;
 deterministic signal tests do not prove real Windows console-event behavior.
 
 The test workflow never publishes. The separate [manual publishing workflow](PUBLISHING.md)

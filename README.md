@@ -4,14 +4,17 @@ Convert CNEA v5 uint16 HDF5 recordings into float32 or float64 volts with
 read-back verification, bounded-memory processing and resumable checkpoints.
 Original recordings are opened read-only.
 
-**Release status:** distribution 2.0.0 is prepared locally, not published to PyPI.
-The planned command `pip install cnea-v5-data-conversion` is not available yet.
-Requires Python 3.10+, NumPy and h5py. From this repository's root:
+**Version 2.0.0 is available on [PyPI](https://pypi.org/project/cnea-v5-data-conversion/2.0.0/).**
+Requires Python 3.10+; NumPy and h5py are installed automatically. Install in a
+virtual environment:
 
 ```sh
-python -m pip install .
+python -m pip install cnea-v5-data-conversion
 python -m cnea_v5_data_conversion --help
 ```
+
+To pin this release, use `python -m pip install cnea-v5-data-conversion==2.0.0`.
+See [release details and verification](PUBLISHING.md#release-200).
 
 ## Verify and convert
 
@@ -103,7 +106,10 @@ calibration formula, output metadata and recovery contract.
 
 ## Tests and publishing
 
+For development, clone this repository and run the following from its root:
+
 ```sh
+python -m pip install -e .
 python -m unittest discover -s tests -v
 python -m unittest discover -s tools/tests -v
 python -m pip install build twine
@@ -112,12 +118,17 @@ python tools/ci_check.py --output dist/local-check
 
 Use a fresh output directory. Tests use synthetic data and fresh outputs; artifact
 checks install outside the checkout. Local checks cover macOS ARM64/Python 3.11.
-Prepared CI targets Python 3.10/3.14 on Linux/macOS/Windows plus minimum dependencies
-on Linux. The initial source snapshot passed six hosted jobs; macOS/Python 3.14 was
-cancelled due to runner capacity. The reviewed exporter has local validation only; run the optional
-`python tools/check_kilosort.py` in a separate environment with Kilosort 4.1.7
-installed to check its CPU reader and probe loader. This does not test sorting. POSIX SIGTERM is skipped on Windows;
+Release CI passed all seven jobs: Python 3.10/3.14 on Linux, macOS and Windows,
+plus minimum dependencies on Linux. Fresh installations from both PyPI and
+TestPyPI passed all 50 package tests, CLI checks and `pip check`. Four offline
+publishing-helper tests also passed. POSIX SIGTERM is skipped on Windows;
 deterministic signal tests do not prove real Windows console-event behavior.
+
+Kilosort 4.1.7's actual CPU reader and probe loader passed seven binary/probe
+checks across all export modes. To repeat this optional check, install this package and Kilosort 4.1.7
+in a separate environment and run `python tools/check_kilosort.py` from a clone
+of this repository. GPU sorting, biological sorting quality and full-recording
+performance are not established by these checks.
 
 The test workflow never publishes. The separate [manual publishing workflow](PUBLISHING.md)
 uses TestPyPI verification and independent environment approvals before PyPI upload.

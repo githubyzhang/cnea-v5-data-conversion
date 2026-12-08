@@ -6,13 +6,16 @@ and resumable checkpoints. NumPy and h5py are the only runtime dependencies.
 
 ## Installation and versioning
 
-Requires Python 3.10+. From the directory containing pyproject.toml:
+Requires Python 3.10+. Install in a virtual environment:
 
 ```sh
-python -m pip install .
+python -m pip install cnea-v5-data-conversion
 ```
 
-Distribution version **2.0.0** is prepared locally, not published to PyPI.
+Distribution version **2.0.0** is published on
+[PyPI](https://pypi.org/project/cnea-v5-data-conversion/2.0.0/).
+Pin `cnea-v5-data-conversion==2.0.0` for reproducibility. For development from
+a checkout, use `python -m pip install .` in the directory containing pyproject.toml.
 The Python import is `cnea_v5_data_conversion`; the command is
 `cnea-v5-data-conversion`. No alternative import or command names are installed.
 The converter implementation is **3.0.0**, checkpoint schema **3**. These are

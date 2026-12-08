@@ -1,8 +1,35 @@
 # Reviewing and running a release
 
-The publishing workflow is `.github/workflows/publish.yml`. Version 2.0.0 is the
-first intended public release. This document describes the prepared process;
-it does not assert that a release or hosted workflow has succeeded.
+## Release 2.0.0
+
+Published on **December 7, 2026 (America/New_York)**, December 8 UTC:
+
+- [PyPI](https://pypi.org/project/cnea-v5-data-conversion/2.0.0/) and
+  [TestPyPI](https://test.pypi.org/project/cnea-v5-data-conversion/2.0.0/).
+- Release source: [f28713e](https://github.com/githubyzhang/cnea-v5-data-conversion/commit/f28713ea8c65260fc9a540a36d1da18185db1669).
+- [Successful release workflow](https://github.com/githubyzhang/cnea-v5-data-conversion/actions/runs/47977980910).
+- All seven platform/dependency CI jobs passed. Both index installations passed
+  50 package tests, CLI checks and `pip check`; published hashes were independently
+  verified against the exact CI-built files. The same bytes were promoted from
+  TestPyPI to PyPI without rebuilding.
+
+Install with `python -m pip install cnea-v5-data-conversion`, or pin `==2.0.0`.
+
+SHA-256 of the published files:
+
+```text
+ec62057d6ba335434aaef3b95e1bddc95ed6a08022578526e1db0c9106e056ca  cnea_v5_data_conversion-2.0.0-py3-none-any.whl
+a0c8519e4cd22f3dd05cc2a9d9d01fd41573b4d3a7b3f0aef08716259b02742a  cnea_v5_data_conversion-2.0.0.tar.gz
+```
+
+Published files are immutable. Later repository documentation updates do not
+replace the wheel, source archive or their embedded README on PyPI. Do not rebuild
+or rerun uploads for 2.0.0. For a future release, first update and review the version,
+workflow guards, artifact names and verification tools. Assess converter/checkpoint
+compatibility separately; do not change those versions merely for documentation.
+
+The process below records the release procedure used by `.github/workflows/publish.yml`.
+Its current version guard is still 2.0.0; it must be revised before another release.
 
 ## Before running
 
@@ -20,11 +47,11 @@ Keep API tokens out of secrets and source: only the upload jobs request an OIDC
 token through Trusted Publishing. The workflow does not run on a push, tag or
 GitHub Release event. The separate tests workflow still runs on pushes/PRs.
 
-## Review sequence
+## Review sequence for a new version
 
-1. After approval to commit/push the reviewed files, open Actions → Publish
-   reviewed 2.0.0 → Run workflow, select `main`, and type `2.0.0`. Launch only after
-   agreeing to begin release preparation. Other repositories/branches/versions fail.
+1. After updating the version-specific guards and approving the source commit/push,
+   open Actions → the publishing workflow → Run workflow. Select `main` and enter
+   the newly reviewed version. Launch only after agreeing to begin release preparation. Other repositories/branches/versions fail.
 2. The workflow reruns the seven-job test matrix for that commit. It builds a
    candidate, checks both archive contents and fresh installations, and uploads a
    GitHub Actions artifact containing exactly two distributions plus review evidence.
@@ -63,9 +90,11 @@ checkpoint-compatibility assessment; do not change the converter version blindly
 
 ## Validation status
 
-The workflow is prepared locally. Offline verification-helper tests and YAML checks
-do not prove GitHub environment protection or PyPI OIDC configuration. Both must
-be checked before the first authorized run. Actions currently use documented
+The 2.0.0 workflow completed successfully with Trusted Publishing on both indexes.
+Required reviewer gates were verified for both environments. Deployment branch
+policies were unset; the workflow guard enforced `main`. Recheck protections and
+configure branch restrictions before future runs; offline tests alone do not
+prove external account settings. Actions currently use documented
 version refs; they are not pinned to full commit SHAs.
 
 References: [PyPA publishing guide](https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/),

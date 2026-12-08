@@ -1,5 +1,22 @@
 # Reviewing and running a release
 
+## Candidate 2.0.1 — local review only
+
+2.0.1 is a documentation-only update addressing first-user integration feedback.
+It is not published or approved for upload. Changes clarify calibration defaults,
+sampling-rate semantics, source IDs versus binary columns, shank numbering,
+ADC-count polarity and chunk-aware block selection. The packaged guide no longer
+asserts a publication status that becomes stale after release.
+
+Conversion/export code and defaults are unchanged. The legacy internal
+`converter_version=3.0.0` resume identifier, HDF5 checkpoint schema 3 and binary
+export schema 1 are retained; valid existing outputs remain
+compatible. Only distribution metadata and version-specific release tooling move
+to 2.0.1. Published 2.0.0 files remain unchanged.
+
+The local publishing workflow now guards version **2.0.1**. Do not dispatch it
+until the candidate is reviewed and separately authorized for publication.
+
 ## Release 2.0.0
 
 Published on **December 7, 2026 (America/New_York)**, December 8 UTC:
@@ -29,7 +46,8 @@ workflow guards, artifact names and verification tools. Assess converter/checkpo
 compatibility separately; do not change those versions merely for documentation.
 
 The process below records the release procedure used by `.github/workflows/publish.yml`.
-Its current version guard is still 2.0.0; it must be revised before another release.
+The local candidate updates its version guard and artifact names to 2.0.1.
+The already-published 2.0.0 procedure below remains historical evidence.
 
 ## Before running
 

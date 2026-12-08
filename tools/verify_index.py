@@ -11,9 +11,9 @@ import urllib.error
 import urllib.request
 
 NAME = 'cnea-v5-data-conversion'
-VERSION = '2.0.0'
-WHEEL = 'cnea_v5_data_conversion-2.0.0-py3-none-any.whl'
-SDIST = 'cnea_v5_data_conversion-2.0.0.tar.gz'
+VERSION = '2.0.1'
+WHEEL = 'cnea_v5_data_conversion-2.0.1-py3-none-any.whl'
+SDIST = 'cnea_v5_data_conversion-2.0.1.tar.gz'
 
 
 def check_metadata(data, expected):

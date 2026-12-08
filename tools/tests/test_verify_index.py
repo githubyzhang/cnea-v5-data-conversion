@@ -16,7 +16,7 @@ spec.loader.exec_module(module)
 class IndexChecks(unittest.TestCase):
     def setUp(self):
         self.expected = {module.WHEEL: 'a' * 64, module.SDIST: 'b' * 64}
-        self.data = {'info': {'version': '2.0.0'}, 'urls': [
+        self.data = {'info': {'version': '2.0.1'}, 'urls': [
             {'filename': name, 'digests': {'sha256': sha}, 'yanked': False}
             for name, sha in self.expected.items()]}
 
@@ -59,7 +59,7 @@ class IndexChecks(unittest.TestCase):
                      patch.object(module.urllib.request, 'urlopen', return_value=io.StringIO(json.dumps(data))) as fetch, \
                      patch.object(module.subprocess, 'run', side_effect=check_install) as install:
                     module.main()
-                self.assertEqual(fetch.call_args.args[0], f'https://{host}/pypi/{module.NAME}/2.0.0/json')
+                self.assertEqual(fetch.call_args.args[0], f'https://{host}/pypi/{module.NAME}/2.0.1/json')
                 install.assert_called_once()
 
     def test_main_never_installs_when_index_hashes_differ(self):

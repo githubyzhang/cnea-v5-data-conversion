@@ -22,7 +22,7 @@ def inspect_artifact(path, root):
     if path.suffix == '.whl':
         with zipfile.ZipFile(path) as archive:
             content = {name: archive.read(name) for name in archive.namelist()}
-        prefix = 'cnea_v5_data_conversion-2.0.0.dist-info/'
+        prefix = 'cnea_v5_data_conversion-2.0.1.dist-info/'
         generated = {prefix + name for name in
                      ('METADATA', 'WHEEL', 'entry_points.txt', 'top_level.txt', 'RECORD')}
         expected = package_files | generated | {prefix + 'licenses/LICENSE'}
@@ -35,9 +35,9 @@ def inspect_artifact(path, root):
             for member in archive.getmembers():
                 if member.isdir():
                     continue
-                if not member.isfile() or not member.name.startswith('cnea_v5_data_conversion-2.0.0/'):
+                if not member.isfile() or not member.name.startswith('cnea_v5_data_conversion-2.0.1/'):
                     raise ValueError(f'Unexpected source archive member: {member.name}')
-                name = str(PurePosixPath(member.name).relative_to('cnea_v5_data_conversion-2.0.0'))
+                name = str(PurePosixPath(member.name).relative_to('cnea_v5_data_conversion-2.0.1'))
                 content[name] = archive.extractfile(member).read()
         source_files = package_files | {'LICENSE', 'MANIFEST.in', 'pyproject.toml'} | {
             'tests/' + p.name for p in (root / 'tests').glob('*.py')}
@@ -55,7 +55,7 @@ def inspect_artifact(path, root):
     if license_data != (root / 'LICENSE').read_bytes():
         raise ValueError('Packaged license differs')
     metadata = BytesParser().parsebytes(metadata)
-    for key, value in {'Name': 'cnea-v5-data-conversion', 'Version': '2.0.0',
+    for key, value in {'Name': 'cnea-v5-data-conversion', 'Version': '2.0.1',
                        'License-Expression': 'MIT', 'Requires-Python': '>=3.10'}.items():
         if metadata[key] != value:
             raise ValueError(f'Unexpected {key}: {metadata[key]}')
@@ -78,8 +78,8 @@ def main():
         subprocess.run([str(x) for x in command], cwd=cwd, env=env, check=True, timeout=600)
 
     run(sys.executable, '-m', 'build', '--outdir', output)
-    artifacts = [output / 'cnea_v5_data_conversion-2.0.0-py3-none-any.whl',
-                 output / 'cnea_v5_data_conversion-2.0.0.tar.gz']
+    artifacts = [output / 'cnea_v5_data_conversion-2.0.1-py3-none-any.whl',
+                 output / 'cnea_v5_data_conversion-2.0.1.tar.gz']
     evidence = {p.name: inspect_artifact(p, root) for p in artifacts}
     run(sys.executable, '-m', 'twine', 'check', '--strict', *artifacts)
     for artifact in artifacts:

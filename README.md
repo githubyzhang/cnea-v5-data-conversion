@@ -5,6 +5,9 @@ read-back verification, bounded-memory processing and resumable checkpoints.
 Original recordings are opened read-only.
 
 **Version 2.0.0 is available on [PyPI](https://pypi.org/project/cnea-v5-data-conversion/2.0.0/).**
+**Local review:** 2.0.1 is a documentation-only candidate, not yet published.
+The PyPI command below currently installs 2.0.0.
+
 Requires Python 3.10+; NumPy and h5py are installed automatically. Install in a
 virtual environment:
 
@@ -70,6 +73,16 @@ Add `--offset VALUE` for a known ADC voltage offset. Output signals are channels
 samples in volts. Channel selection is allowed after validating the full 4096-channel
 source. Gzip level **4**, shuffle and Fletcher32 remain the defaults.
 
+### Check your acquisition settings
+
+The **3.3 V range and ADC-referred output are defaults**, not settings detected
+from the recording. A 1 V acquisition needs `adc_range_v=1.0` (`--adc-range-v 1.0`).
+For amplifier-input voltage, explicitly enable input referral and supply the signed
+gain. `fs` records metadata only: set the actual rate (for example, 10,080 Hz when
+that is the physical rate), and do not confuse it with a historical 10,000 Hz
+analysis axis. No resampling is performed. See the
+[calibration checklist](cnea_v5_data_conversion/README.md#choose-calibration-for-your-recording).
+
 ## Kilosort export
 
 Export unchanged 12-bit ADC counts as little-endian int16, with JSON probe
@@ -88,6 +101,27 @@ completion. Repeat identical settings with `--resume` after interruption; only
 consume files when `export_complete` is true. See the [package guide](cnea_v5_data_conversion/README.md#kilosort-int16-export)
 for all modes, geometry, Kilosort settings and recovery limits.
 
+Public shank selections and `shank-N` filenames use **1–4**; probe `kcoords`
+uses **0–3**. Source channel IDs are original acquisition rows; binary columns
+are positions in the selected export. They are not interchangeable when using
+per-shank files or migrating from spatially ordered data. Translate exclusion
+lists via source IDs. See [mapping examples](cnea_v5_data_conversion/README.md#source-ids-binary-columns-and-shank-numbering).
+
+**Int16 exports preserve nonnegative ADC-count polarity.** They do not apply
+negative-gain inversion, centering or filtering. Kilosort does not automatically
+read the calibration from `export.json`; reassess scale/sign settings when
+migrating from float-voltage input. See [sorter migration guidance](cnea_v5_data_conversion/README.md#adc-count-polarity-and-sorter-migration).
+
+## Block sizes and performance
+
+Use `--inspect` to see source chunk sizes. Sample blocks matching chunk lengths
+(or multiples) and larger channel blocks can reduce repeated chunk access, within
+RAM limits. For `(4096,1000)` source chunks and channels `0:2048`, consider testing
+voltage blocks `(2048,1000)` and export `block_samples=1000`. The selected channels
+cover only half a source chunk; this is not a universal optimum. Defaults are
+unchanged. See [chunk-aware guidance](cnea_v5_data_conversion/README.md#choosing-blocks-for-chunked-hdf5-input)
+for memory, compression, interruption and resume tradeoffs.
+
 ## Resume and limits
 
 Use a new output path. After interruption, repeat the identical command/settings
@@ -95,9 +129,11 @@ with `--resume` (or resume=True in Python). Source identity, calibration, offset
 voltage reference, dtype, block sizes and compression must match. Only use a full
 recording downstream when `conversion_complete` is true.
 
-The converter implementation is **3.0.0**, checkpoint schema **3**, separate from
-distribution 2.0.0. Old v1/v2 output files cannot resume with this implementation;
-preserve them and start fresh. Resume cannot repair damaged HDF5 files or guarantee
+Use the **package version** for installation and support. Output metadata retains
+internal resume identifiers, including the legacy `converter_version=3.0.0` field;
+this is not another package or a separately released engine. They are unchanged
+between packages 2.0.0 and 2.0.1. See [compatibility identifiers](cnea_v5_data_conversion/README.md#output-compatibility-identifiers).
+Old converter v1/v2 output files cannot resume; preserve them and start fresh. Resume cannot repair damaged HDF5 files or guarantee
 recovery after power loss/hard termination. Keep HDF5 locking enabled and use one
 writer per output. Resume after reboot is explicit.
 

@@ -22,6 +22,7 @@ with tempfile.TemporaryDirectory(prefix="cnea-installed-") as directory:
         "from importlib.metadata import version, distribution; "
         "from cnea_v5_data_conversion.conversion import VERSION; "
         "assert {e.name for e in distribution('cnea-v5-data-conversion').entry_points} == {'cnea-v5-data-conversion'}; "
+        "assert c.__version__ == version('cnea-v5-data-conversion'); "
         "print('Installed:', c.__file__, 'distribution:', version('cnea-v5-data-conversion'), "
         "'converter:', VERSION)")
     run(sys.executable, "-I", "-m", "unittest", "discover", "-s", str(work / "tests"), "-v")

@@ -1,10 +1,10 @@
-name: Publish reviewed 2.0.0
+name: Publish reviewed 2.0.1
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Type 2.0.0; TestPyPI and PyPI each require environment approval'
+        description: 'Type 2.0.1; TestPyPI and PyPI each require environment approval'
         required: true
         type: string
 
@@ -28,7 +28,7 @@ jobs:
         run: |
           test "$REPOSITORY" = githubyzhang/cnea-v5-data-conversion
           test "$REF" = refs/heads/main
-          test "$VERSION" = 2.0.0
+          test "$VERSION" = 2.0.1
 
   tests:
     needs: guard
@@ -56,12 +56,12 @@ jobs:
           SOURCE_SHA: ${{ github.sha }}
         run: |
           mkdir -p candidate/dist
-          cp dist/release-check/cnea_v5_data_conversion-2.0.0-py3-none-any.whl candidate/dist/
-          cp dist/release-check/cnea_v5_data_conversion-2.0.0.tar.gz candidate/dist/
+          cp dist/release-check/cnea_v5_data_conversion-2.0.1-py3-none-any.whl candidate/dist/
+          cp dist/release-check/cnea_v5_data_conversion-2.0.1.tar.gz candidate/dist/
           cp dist/release-check/verified-artifacts.json candidate/
           printf '%s\n' "$SOURCE_SHA" > candidate/SOURCE_COMMIT
           cd candidate
-          sha256sum dist/cnea_v5_data_conversion-2.0.0-py3-none-any.whl dist/cnea_v5_data_conversion-2.0.0.tar.gz > SHA256SUMS
+          sha256sum dist/cnea_v5_data_conversion-2.0.1-py3-none-any.whl dist/cnea_v5_data_conversion-2.0.1.tar.gz > SHA256SUMS
           printf 'Source commit: `%s`\n\n' "$SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
           cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7

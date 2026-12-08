@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cnea-v5-data-conversion"
-version = "2.0.0"
+version = "2.0.1"
 authors = [{name = "Yuchang Zhang", email = "yuchang.zhang6@gmail.com"}]
 maintainers = [{name = "Yuchang Zhang", email = "yuchang.zhang6@gmail.com"}]
 license = "MIT"

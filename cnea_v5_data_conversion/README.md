@@ -12,15 +12,17 @@ Requires Python 3.10+. Install in a virtual environment:
 python -m pip install cnea-v5-data-conversion
 ```
 
-Distribution version **2.0.0** is published on
-[PyPI](https://pypi.org/project/cnea-v5-data-conversion/2.0.0/).
-Pin `cnea-v5-data-conversion==2.0.0` for reproducibility. For development from
-a checkout, use `python -m pip install .` in the directory containing pyproject.toml.
+This guide describes distribution **2.0.1**. The command above installs the latest
+published release. To select this version once it is available, use
+`python -m pip install cnea-v5-data-conversion==2.0.1`. For an unpublished candidate,
+install its reviewed local wheel instead. From a development checkout, use
+`python -m pip install .` in the directory containing pyproject.toml.
 The Python import is `cnea_v5_data_conversion`; the command is
 `cnea-v5-data-conversion`. No alternative import or command names are installed.
-The converter implementation is **3.0.0**, checkpoint schema **3**. These are
-separate from the distribution version. Old v1/v2 outputs cannot resume with this
-implementation: preserve those files and start a new output. No silent migration.
+**2.0.1 is the package version to use for installation and support requests.**
+Output files also carry internal compatibility identifiers; these are not additional
+packages to install. See [output compatibility identifiers](#output-compatibility-identifiers)
+when inspecting metadata or resuming an existing output.
 
 ## Verify raw data
 
@@ -66,6 +68,26 @@ convert_adc(
     block_channels=16, block_samples=16384,
 )
 ```
+
+### Choose calibration for your recording
+
+**Defaults are a 3.3 V ADC range and ADC-referred volts.** They are not inferred
+from the file, array type or recording mode. Before converting, confirm:
+
+| Setting | Default | What to check |
+| --- | --- | --- |
+| `adc_range_v` | `3.3` V | Use the acquisition's actual full-scale range; set `1.0` explicitly for a 1 V recording. |
+| `input_referred` | `False` | Enable only when amplifier-input voltage is wanted. |
+| `gain` | `-36` | Used only for input referral; e.g. `-400` for high gain. Confirm signed gain. |
+| `offset` | `0.0` ADC V | Subtracted before gain division; agreement with a historical formula does not establish hardware offset calibration. |
+| `fs` | `10000` Hz | Set the actual sampling rate; this only records metadata and does not resample data. |
+
+For example, **only if your acquisition used a 1 V range and 10,080 Hz**, set
+`adc_range_v=1.0, fs=10080`; for input-referred high-gain voltage also set
+`input_referred=True, gain=-400`. With zero offset, leaving 3.3 V for that 1 V recording scales the
+result by 3.3, so this is a calibration choice, not an automatic correction.
+A prior nominal 10,000 Hz analysis axis is not interchangeable with 10,080 Hz:
+keep sampling-rate assumptions matched when comparing time axes or sorter runs.
 
 Default output is **ADC voltage**, not amplifier-input-referred voltage.
 Arithmetic is performed in float64, in this order:
@@ -146,11 +168,65 @@ raw blocks, float64 intermediate arrays and verification buffers; use smaller
 blocks to reduce memory. Compressed file size depends on data; no fixed ratio is
 promised. Match blocks to source chunks where practical.
 
+### Choosing blocks for chunked HDF5 input
+
+Use `inspect_source(path)` or `--inspect` to see each dataset's `chunks`, shape,
+dtype and compression. Chunk shape is `(channels, samples)` for qualified inputs.
+HDF5 accesses whole chunks internally; small channel slices can revisit large
+chunks and repeat I/O/decompression, depending on source compression and cache.
+The defaults (`block_channels=16`, `block_samples=16384`) prioritize bounded memory;
+they are not tuned to every acquisition layout.
+
+- Align sample blocks with the source sample-chunk length or an integer multiple
+  when practical. The final block may be shorter.
+- Consider larger channel blocks, up to the selected channel count, if memory
+  permits. Channel selection boundaries may still cut through source chunks.
+- Larger blocks use more RAM for raw samples, float64 intermediates, output and
+  read-back buffers. They can also increase the time before cooperative stopping.
+- For contiguous input (`chunks=None`), there is no chunk grid to align with;
+  choose bounded blocks based on memory and measured throughput.
+
+For a source chunked `(4096, 1000)` with channels `0:2048` selected, a reasonable
+configuration to evaluate is `block_channels=2048, block_samples=1000` for voltage
+conversion and `block_samples=1000` for Kilosort export. The 2048-channel selection
+covers **half** a source chunk, not a fully aligned channel chunk. This reduces
+channel slicing relative to 16-channel blocks, but is not a universal optimum.
+Benchmark representative data on your storage using fresh outputs. Keep compression
+settings fixed when comparing block sizes; gzip level 4 remains the default and
+LZF is an optional lossless alternative. No default-block performance guarantee
+or automatic chunk tuning is implied. Resume requires the original block settings.
+
 Root metadata records source identity, axes, calibration, `adc_offset_v`,
 `input_referred`, `signed_amplifier_gain`, `applied_amplifier_gain`, `stored_dtype`,
 formula, versions, chunks, filters and verification counts. `voltage_reference` is
 `adc` or `amplifier_input`, also stored on the signals dataset. Check the root
 `conversion_complete` flag before downstream use of a full recording.
+
+## Output compatibility identifiers
+
+The package version identifies the software release. File compatibility identifiers
+answer a different question: can this release safely interpret and resume an output?
+They do not need to match the package version.
+
+| Identifier | Value retained in package 2.0.1 | Meaning |
+| --- | --- | --- |
+| Package version (`__version__`, pip metadata) | `2.0.1` | User-facing software release |
+| HDF5 `converter_version` | `3.0.0` | Legacy implementation identifier used in the exact-match resume check |
+| HDF5 `checkpoint_schema_version` | `3` | HDF5 checkpoint structure |
+| Binary export `contract.schema` | `1` | Export metadata/checkpoint contract |
+
+The name `converter_version` predates this clarification. It is still written and
+checked exactly as before; it is not a separately installed or independently
+released engine. Both package 2.0.0 and 2.0.1 use that same `3.0.0` identifier.
+Consequently, this field alone does not identify which package release wrote a
+file. Record the installed package version separately if exact release provenance
+is required; no new provenance field is added in this documentation-only update.
+
+A documentation patch changes the package version without changing these resume
+identifiers. Do not edit identifiers inside an output to force compatibility.
+Old converter v1/v2 outputs still cannot resume: preserve them and start a new
+output. Any future separation of implementation provenance from compatibility
+checks requires an explicit, tested migration; this release does not change them.
 
 ## Checkpoint and resume contract
 
@@ -224,6 +300,53 @@ appropriate, supply the actual `fs`, and load the matching JSON probe. The probe
 `chanMap` indexes binary columns, while `source_channel_indices` in export.json
 preserves original acquisition IDs. Binary channel order is ascending source ID;
 shanks are selected by wiring lookup, not contiguous 512-channel slices.
+
+### Source IDs, binary columns and shank numbering
+
+| Identifier | Meaning | Range/convention |
+| --- | --- | --- |
+| Source channel ID | Original HDF5 row/acquisition channel | 0..4095; in vivo uses 0..2047 |
+| Binary column / `chanMap` | Position in this specific exported file | 0..4095 in vitro; 0..2047 combined in vivo; 0..511 per shank |
+| API/CLI `shank`, filename `shank-N` | User-facing shank selection | **1..4** |
+| Probe `kcoords` | Physical shank ID | **0..3**, retained even in a single-shank file |
+
+For example, `--shank 1` produces `shank-1.bin` with `kcoords=0`; source ID 64
+is binary column 16 there. `--shank 2` produces `shank-2.bin` with `kcoords=1`;
+its first binary column is source ID 16. These are wiring-mapping examples, not
+contiguous 512-channel slices or spatial ordering. `probe_geometry` returns source
+IDs and a probe whose `chanMap` is already local to the selected binary.
+
+If an older pipeline uses zero-based shanks, translate its shank index to the
+public argument by adding one. If it uses spatially ordered binary columns,
+translate its exclusions through the **old source-ID mapping** before looking up
+new binary columns. Never reuse old column numbers directly. For one bundle:
+
+```python
+import json
+from pathlib import Path
+
+metadata = json.loads(Path('split_export/export.json').read_text())
+bundle = next(b for b in metadata['contract']['bundles'] if b['name'] == 'shank-1')
+source_to_column = {source_id: column for column, source_id
+                    in enumerate(bundle['source_channel_indices'])}
+excluded_source_ids = [64]  # Example only; derive real exclusions from your old map.
+excluded_columns = [source_to_column[ch] for ch in excluded_source_ids]
+# [16]; an absent source ID raises KeyError rather than excluding a wrong channel.
+```
+
+### ADC-count polarity and sorter migration
+
+Int16 files contain unchanged, nonnegative codes **0..4095**. They are neither
+microvolts nor centered signed voltage. A negative amplifier gain reverses the
+physical voltage polarity relative to these counts, but the exporter does not
+perform that inversion. `gain`, `adc_range_v` and `offset` in `export.json` are
+provenance/calibration metadata, **not automatically applied by Kilosort**.
+
+When migrating from float32 input-voltage files, explicitly review dtype, channel
+count, sample rate, probe mapping, scale and polarity settings. Do not copy a
+voltage-file scaling factor or sign inversion blindly; avoid applying a gain or
+inversion twice. Choose filtering/centering in the downstream pipeline deliberately.
+This exporter preserves raw counts and does not prescribe universal sorter settings.
 
 Geometry uses micrometers: in vitro is 64x64 at 20 um pitch (x=column, y=row).
 In vivo is four 4x128 shanks, 30 um site pitch, 350 um shank pitch; row 0 is the

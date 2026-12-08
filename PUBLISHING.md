@@ -1,9 +1,9 @@
 # Reviewing and running a release
 
-## Candidate 2.0.1 — local review only
+## Release 2.0.1
 
 2.0.1 is a documentation-only update addressing first-user integration feedback.
-It is not published or approved for upload. Changes clarify calibration defaults,
+Published on December 8, 2026 (America/New_York). Changes clarify calibration defaults,
 sampling-rate semantics, source IDs versus binary columns, shank numbering,
 ADC-count polarity and chunk-aware block selection. The packaged guide no longer
 asserts a publication status that becomes stale after release.
@@ -14,8 +14,30 @@ export schema 1 are retained; valid existing outputs remain
 compatible. Only distribution metadata and version-specific release tooling move
 to 2.0.1. Published 2.0.0 files remain unchanged.
 
-The local publishing workflow now guards version **2.0.1**. Do not dispatch it
-until the candidate is reviewed and separately authorized for publication.
+- [PyPI](https://pypi.org/project/cnea-v5-data-conversion/2.0.1/) and
+  [TestPyPI](https://test.pypi.org/project/cnea-v5-data-conversion/2.0.1/).
+- Release source: [35d207a](https://github.com/githubyzhang/cnea-v5-data-conversion/commit/35d207a8381ef3b8aa0bb5b61ed84a05b5c3e267).
+- [Release workflow](https://github.com/githubyzhang/cnea-v5-data-conversion/actions/runs/48152002814).
+- All seven platform/dependency jobs passed. Fresh local installations from both
+  indexes passed 50 package tests, CLI checks and `pip check`.
+- Both indexes contain the same verified files, promoted without rebuilding.
+- Hosted installation checks passed on both indexes. The first PyPI check saw
+  only 2.0.0 in the pip index immediately after upload; retrying only verification
+  succeeded after index visibility caught up. No upload or build was repeated.
+
+Install with `python -m pip install cnea-v5-data-conversion`; upgrade an existing
+installation with `python -m pip install --upgrade cnea-v5-data-conversion`.
+Pin this release with `==2.0.1`.
+
+SHA-256:
+
+```text
+1034305211430673aba89feb5e7df5aae3fdabda2f6823393c6edc25be7dd5c4  cnea_v5_data_conversion-2.0.1-py3-none-any.whl
+b5e60b964d6515df9259f87cce1e5151f617ea580b79794d83639983397e6d22  cnea_v5_data_conversion-2.0.1.tar.gz
+```
+
+Do not dispatch the workflow again for 2.0.1 or replace published files.
+Future releases require a new version and separate publication authorization.
 
 ## Release 2.0.0
 
@@ -30,7 +52,7 @@ Published on **December 7, 2026 (America/New_York)**, December 8 UTC:
   verified against the exact CI-built files. The same bytes were promoted from
   TestPyPI to PyPI without rebuilding.
 
-Install with `python -m pip install cnea-v5-data-conversion`, or pin `==2.0.0`.
+To install the historical 2.0.0 release, pin `==2.0.0`.
 
 SHA-256 of the published files:
 
@@ -41,13 +63,13 @@ a0c8519e4cd22f3dd05cc2a9d9d01fd41573b4d3a7b3f0aef08716259b02742a  cnea_v5_data_c
 
 Published files are immutable. Later repository documentation updates do not
 replace the wheel, source archive or their embedded README on PyPI. Do not rebuild
-or rerun uploads for 2.0.0. For a future release, first update and review the version,
+or rerun uploads for 2.0.0 or 2.0.1. For a future release, first update and review the version,
 workflow guards, artifact names and verification tools. Assess converter/checkpoint
 compatibility separately; do not change those versions merely for documentation.
 
 The process below records the release procedure used by `.github/workflows/publish.yml`.
-The local candidate updates its version guard and artifact names to 2.0.1.
-The already-published 2.0.0 procedure below remains historical evidence.
+Its current version guard and artifact names target the already-published 2.0.1.
+Update these before preparing a future release.
 
 ## Before running
 
@@ -108,7 +130,7 @@ checkpoint-compatibility assessment; do not change the converter version blindly
 
 ## Validation status
 
-The 2.0.0 workflow completed successfully with Trusted Publishing on both indexes.
+The 2.0.0 and 2.0.1 workflows completed successfully with Trusted Publishing on both indexes.
 Required reviewer gates were verified for both environments. Deployment branch
 policies were unset; the workflow guard enforced `main`. Recheck protections and
 configure branch restrictions before future runs; offline tests alone do not

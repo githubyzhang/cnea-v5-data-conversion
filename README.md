@@ -4,9 +4,9 @@ Convert CNEA v5 uint16 HDF5 recordings into float32 or float64 volts with
 read-back verification, bounded-memory processing and resumable checkpoints.
 Original recordings are opened read-only.
 
-**Version 2.0.0 is available on [PyPI](https://pypi.org/project/cnea-v5-data-conversion/2.0.0/).**
-**Local review:** 2.0.1 is a documentation-only candidate, not yet published.
-The PyPI command below currently installs 2.0.0.
+**Version 2.0.1 is available on [PyPI](https://pypi.org/project/cnea-v5-data-conversion/2.0.1/).**
+This documentation update clarifies calibration, channel mappings and export usage;
+conversion behavior and checkpoint compatibility are unchanged.
 
 Requires Python 3.10+; NumPy and h5py are installed automatically. Install in a
 virtual environment:
@@ -16,8 +16,8 @@ python -m pip install cnea-v5-data-conversion
 python -m cnea_v5_data_conversion --help
 ```
 
-To pin this release, use `python -m pip install cnea-v5-data-conversion==2.0.0`.
-See [release details and verification](PUBLISHING.md#release-200).
+To pin this release, use `python -m pip install cnea-v5-data-conversion==2.0.1`.
+See [release details and verification](PUBLISHING.md#release-201).
 
 ## Verify and convert
 
